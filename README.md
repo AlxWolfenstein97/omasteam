@@ -178,7 +178,9 @@ must give back Adwaita's Catppuccin themes line for line (the accent on mauve),
 a custom theme must leave no Catppuccin color behind, `lib/roles.py` must
 match OmaWeb's byte for byte, pinning and following the desktop must work,
 Steam must be themed without OmaWeb, on and off must restore Millennium's
-earlier theme, and the shell service must not add a hook you didn't agree to. It runs on every push and weekly on GitHub.
+earlier theme, and the shell service must not add a hook you didn't agree to. It runs on every push and weekly on GitHub. The weekly run
+also tries Adwaita for Steam's newest commit when it's past the pin, so a
+change there shows up before the pin moves.
 
 **Credits.** [Adwaita for Steam](https://github.com/tkashkin/Adwaita-for-Steam)
 by Anatoliy Kashkin and contributors (MIT), [Millennium](https://steambrew.app),
