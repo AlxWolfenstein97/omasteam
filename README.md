@@ -1,9 +1,11 @@
 # OmaSteam
 
 **Steam keeps Valve's blue in every Omarchy theme. OmaSteam paints it in your
-theme instead: the library, the friends list, settings, and the store and
-community pages inside Steam. Switch themes and Steam repaints while it's
-open.**
+theme instead: the library, the friends list, settings and, with OmaWeb, the
+store and community pages inside Steam. Switch themes and Steam repaints while
+it's open.**
+
+![Steam's settings on Hackerman with OmaSteam: Hackerman's background, its green on the switches and links](preview.png)
 
 Catppuccin-inspired: Steam's look comes from [Adwaita for
 Steam](https://github.com/tkashkin/Adwaita-for-Steam), colored the way its own
