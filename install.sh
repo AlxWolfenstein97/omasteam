@@ -68,10 +68,6 @@ if ! pacman -Q millennium >/dev/null 2>&1; then
   fi
 fi
 
-# The prototype this plugin grew from (a hand-made adwaita-omarchy theme).
-proto="${OMASTEAM_STEAM_DIR:-$HOME/.local/share/Steam}/millennium/themes/adwaita-omarchy"
-[[ -f $proto/omarchy/live.js ]] && rm -rf "$proto"
-
 if hook_is_ours || [[ -f $state/armed-theme-hook ]] || ask "Repaint Steam on every theme switch (a theme-set hook)?"; then
   touch "$state/armed-theme-hook"
   place_hook
