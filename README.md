@@ -75,6 +75,9 @@ uninstaller asks whether to remove it too (`--yes` removes it without asking).
 
 ## Good to know
 
+- **Updating:** `omarchy plugin update` brings the newest version;
+  `omarchy update` doesn't update plugins. There's nothing to run after:
+  the shell reloads its plugins and OmaSteam picks up from there.
 - **Why not a Steam theme file, like other apps?** Steam has no color
   settings. Its whole window is a web page drawn by a built-in browser, so the
   only way to recolor it is CSS laid over that page, which is what Millennium
