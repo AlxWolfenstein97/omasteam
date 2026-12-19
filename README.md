@@ -5,11 +5,11 @@ theme instead: the library, the friends list, settings and, with OmaWeb, the
 store and community pages inside Steam. Switch themes and Steam repaints while
 it's open.**
 
-![Steam's settings on Hackerman with OmaSteam: Hackerman's background, its green on the switches and links](preview.png)
-
 Catppuccin-inspired: Steam's look comes from [Adwaita for
 Steam](https://github.com/tkashkin/Adwaita-for-Steam), colored the way its own
 Catppuccin themes are, and it works with every Omarchy theme.
+
+![Steam's settings on Hackerman with OmaSteam: Hackerman's background, its green on the switches and links](preview.png)
 
 ## Install
 
@@ -109,7 +109,7 @@ README](https://github.com/AlxWolfenstein97/chroma#why-these-plugins-exist-no-re
 tells the longer story.
 
 <details>
-<summary><b>How it works</b> (for marketplace review)</summary>
+<summary><strong>How it works</strong> (for marketplace review and the curious)</summary>
 
 **What it writes**
 
