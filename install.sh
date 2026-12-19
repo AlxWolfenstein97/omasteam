@@ -79,6 +79,12 @@ else
   rm -f "$state/armed-theme-hook"
 fi
 
+# The command, on PATH like the rest of the family's.
+mkdir -p "$HOME/.local/bin"
+if [[ ! -e $HOME/.local/bin/omasteam || $(readlink "$HOME/.local/bin/omasteam") == "$here/bin/omasteam" ]]; then
+  ln -sfn "$here/bin/omasteam" "$HOME/.local/bin/omasteam"
+fi
+
 note "fetching Adwaita for Steam and building your theme"
 "$here/bin/omasteam" on
 pgrep -x steam >/dev/null 2>&1 && note "restart Steam to load it; after that, theme switches repaint it live"
