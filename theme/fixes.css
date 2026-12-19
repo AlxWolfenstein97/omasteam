@@ -1,0 +1,26 @@
+
+/* Secondary text at Catppuccin's subtext0 (78% of the way to the text color)
+   instead of Adwaita's 55%, which drops under 3:1 on light themes. */
+:root { --adw-dim-label-opacity: 78% !important; }
+
+/* Steam parts Adwaita leaves in Steam's own colors, put on the theme's roles. */
+/* the opt-in prompts on game pages (framerate data and the like) */
+[class*="_1JDD6aSSwCc"] { background: var(--adw-card-bg) !important; color: var(--adw-card-fg) !important; }
+[class*="_1JDD6aSSwCc"] [class*="pVLCs3Pe7WY"] { color: var(--adw-card-fg) !important; }
+[class*="_1JDD6aSSwCc"] [class*="A0C0MKZk4cw"] { color: var(--adw-card-fg) !important; opacity: var(--adw-dim-label-opacity); }
+[class*="_1JDD6aSSwCc"] .DialogButton { background: color-mix(in srgb, var(--adw-window-fg) 10%, transparent) !important; color: var(--adw-window-fg) !important; }
+[class*="_1JDD6aSSwCc"] .DialogButton:first-child { background: var(--adw-accent-bg-light) !important; color: var(--adw-window-bg) !important; }
+/* game page links row and help marks */
+[class*="ZoCZEWLduxk"], [class*="gKxbRyrbiIU"], [class*="Sk8b-EmB6z0"] { color: var(--adw-window-fg) !important; opacity: var(--adw-dim-label-opacity); }
+/* friends window: empty group chats hint and the quick access tip */
+.ChatRoomList_Empty, .ChatRoomList_Empty a { color: var(--adw-window-fg) !important; opacity: var(--adw-dim-label-opacity); }
+.ChatRoomList_Empty a { opacity: 1; text-decoration: underline; }
+.quickAccessFriendsMessage { color: var(--adw-accent-bg-light) !important; }
+/* Steam's fixed grays: library sync status, end of activity, offline status lines */
+[class*="Kv3yOrdEZ10"], [class*="_6WEsVEHjSc8"], html body .offline [class*="rLUGeiOB5k"][class*="KzNkmPbkAaI"] { color: var(--adw-window-fg) !important; opacity: var(--adw-dim-label-opacity); }
+/* library filter panel: "Save as Dynamic Collection" keeps Steam's blue */
+[class*="KsW0Fshm0Z4"].DialogButton { background: var(--adw-accent-bg-light) !important; color: var(--adw-window-bg) !important; }
+[class*="KsW0Fshm0Z4"].DialogButton:disabled, [class*="KsW0Fshm0Z4"].DialogButton[disabled] { opacity: var(--adw-disabled-opacity); }
+/* friends window: group chats bar */
+.friendsListSectionTitle.chatSectionTitle { background: var(--adw-headerbar-bg) !important; color: var(--adw-headerbar-fg) !important; }
+.friendsListSectionTitle.chatSectionTitle * { color: inherit !important; }

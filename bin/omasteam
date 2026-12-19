@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""omasteam [status|sync|on|off]"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+import omasteam  # noqa: E402
+
+sys.exit(omasteam.main(sys.argv[1:]))

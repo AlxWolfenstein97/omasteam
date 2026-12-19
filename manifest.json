@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.alxwolfenstein97.omasteam",
+  "name": "OmaSteam",
+  "version": "1.0.0",
+  "author": "AlxWolfenstein97",
+  "license": "MIT",
+  "description": "Steam in your Omarchy theme: Adwaita for Steam on Catppuccin's roles through Millennium, repainted live, with OmaWeb's reader on Steam's store and community pages.",
+  "homepage": "https://github.com/AlxWolfenstein97/omasteam",
+  "repository": "https://github.com/AlxWolfenstein97/omasteam",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

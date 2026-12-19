@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Self-check for OmaSteam. Builds into a throwaway Steam folder; never touches
+# your real Steam or Millennium settings. Needs OmaWeb (OMASTEAM_OMAWEB_LIB, or
+# the installed plugin) and the network once, for Adwaita for Steam.
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fail=0
+pass() { printf 'ok   %s\n' "$1"; }
+bad()  { printf 'FAIL %s\n' "$1"; fail=1; }
+
+[[ -x $here/bin/omasteam ]] && pass "omasteam is executable" || bad "omasteam not executable"
+python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$here/manifest.json" && pass "manifest parses" || bad "manifest.json"
+grep -qF 'omasteam:managed-hook' "$here/omarchy/theme-set-hook" && pass "hook carries its marker" || bad "hook marker"
+bash -n "$here/install.sh" "$here/uninstall.sh" "$here/omarchy/theme-set-hook" && pass "shell scripts parse" || bad "shell syntax"
+if command -v node >/dev/null 2>&1; then
+  for f in "$here"/theme/*.js; do node --check "$f" || bad "syntax: ${f##*/}"; done
+  pass "theme scripts parse"
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export XDG_CONFIG_HOME="$tmp/config" XDG_STATE_HOME="$tmp/state" OMASTEAM_STEAM_DIR="$tmp/steam"
+export XDG_CACHE_HOME="${OMASTEAM_TEST_CACHE:-$tmp/cache}"
+
+python3 - "$here" <<'PY' || fail=1
+import json, os, re, sys
+from pathlib import Path
+here = Path(sys.argv[1])
+sys.path.insert(0, str(here / "lib"))
+import omasteam as o
+
+bad = []
+def check(ok, name):
+    print(("ok   " if ok else "FAIL ") + name)
+    if not ok:
+        bad.append(name)
+
+upstream = o.adwaita()
+check((upstream / "skin.json").is_file(), "Adwaita for Steam at the pinned commit")
+
+# Parity: given Catppuccin's own roles, the mapping gives back Adwaita's own
+# Catppuccin color themes line for line, with the accent on the theme's
+# accent. (How close OmaWeb's roles for a stock theme come to Catppuccin's is
+# OmaWeb's test.)
+palette = o._omaweb()
+for flavor in ("mocha", "latte"):
+    colors, _ = palette.read_colors(here / f"tests/reference/themes/{flavor}/colors.toml")
+    mode = palette.theme_mode(colors)
+    roles = {**o.CATPPUCCIN[flavor], "mauve": palette.roles_for(colors, mode)["mauve"]}
+    ours = o.colors_css(roles, mode, upstream).splitlines()[1:]
+    theirs = (upstream / f"adwaita/colorthemes/catppuccin-{flavor}/catppuccin-{flavor}.css").read_text().splitlines()
+    # The family puts the theme's accent in Catppuccin's mauve role.
+    mauve = o.CATPPUCCIN[flavor]["mauve"]
+    same = all(a == re.sub(mauve, roles["mauve"], b, flags=re.I) for a, b in zip(ours, theirs) if "--adw-accent-bg-" not in b)
+    check(same, f"Catppuccin {flavor} matches Adwaita's catppuccin-{flavor} outside the accent")
+    accent = {m.lower() for line in ours[:len(theirs)] if "--adw-accent-bg-" in line for m in re.findall(r"#[0-9a-fA-F]{6}", line)}
+    check(accent == {roles["mauve"].lower()}, f"Catppuccin {flavor} accent is the theme's accent")
+
+# A loud custom theme: every Catppuccin color is replaced, none left behind.
+loud = {"accent": "#FF3D9A", "background": "#0B0618", "foreground": "#F2E8FF", "color0": "#070412",
+        "color1": "#FF3355", "color2": "#3DFF9A", "color3": "#FFD400", "color4": "#5B7CFF",
+        "color5": "#FF3D9A", "color6": "#00E8FF", "color7": "#F2E8FF", "color8": "#5A4A78"}
+roles = palette.roles_for(loud, "dark")
+css = o.colors_css(roles, "dark", upstream)
+left = set(re.findall(r"#[0-9a-f]{6}", css.split("/* Secondary text")[0].lower())) & set(o.CATPPUCCIN["mocha"].values())
+left -= {v.lower() for v in roles.values()}
+check(not left, "a custom theme leaves no Catppuccin color behind")
+
+# The Millennium theme folder and the switch on and off.
+os.environ["OMASTEAM_COLORS"] = str(here / "tests/reference/themes/mocha/colors.toml")
+cfg = o.millennium_config()
+cfg.parent.mkdir(parents=True, exist_ok=True)
+cfg.write_text(json.dumps({"activeTheme": "SomethingElse", "conditions": {"SomethingElse": {"x": "y"}}}))
+o.sync()
+skin = json.loads((o.theme_dir() / "skin.json").read_text())
+check(skin["Conditions"]["Color theme"]["default"] == "Omarchy", "skin.json defaults to the Omarchy color theme")
+check((o.theme_dir() / "omarchy/stamp").is_file() and (o.theme_dir() / "omarchy/live.js").is_file(), "colors, scripts and stamp in place")
+stamp = (o.theme_dir() / "omarchy/stamp").read_text()
+os.environ["OMASTEAM_COLORS"] = str(here / "tests/reference/themes/latte/colors.toml")
+o.sync()
+check((o.theme_dir() / "omarchy/stamp").read_text() != stamp, "a theme switch moves the stamp (live repaint)")
+o.activate()
+c = json.loads(cfg.read_text())
+check(c["activeTheme"] == "omasteam" and c["conditions"]["omasteam"]["Color theme"] == "Omarchy", "on: Millennium uses OmaSteam")
+o.activate()
+o.deactivate()
+c = json.loads(cfg.read_text())
+check(c["activeTheme"] == "SomethingElse" and c["conditions"]["SomethingElse"] == {"x": "y"}, "off: the earlier theme is back")
+check(not o.theme_dir().exists(), "off: theme folder removed")
+
+# Only Valve's own sites, and never checkout.
+check(all("steampowered.com" in u or "steamcommunity.com" in u or "steamgames.com" in u for u in o.VALVE_SITES)
+      and not any("checkout" in u for u in o.VALVE_SITES), "the reader only goes to Valve's pages, not checkout")
+sys.exit(1 if bad else 0)
+PY
+
+# The shell service puts back only a hook you said yes to.
+export HOME="$tmp/home"
+mkdir -p "$HOME"
+bash "$here/install.sh" --quiet
+[[ ! -e $HOME/.config/omarchy/hooks/theme-set.d/omasteam ]] && pass "quiet install writes no hook unasked" || bad "quiet install wrote a hook"
+mkdir -p "$XDG_STATE_HOME/omarchy/omasteam" && touch "$XDG_STATE_HOME/omarchy/omasteam/armed-theme-hook"
+bash "$here/install.sh" --quiet
+grep -qF 'omasteam:managed-hook' "$HOME/.config/omarchy/hooks/theme-set.d/omasteam" && pass "quiet install restores an armed hook" || bad "armed hook not restored"
+
+exit $fail
