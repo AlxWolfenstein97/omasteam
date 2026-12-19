@@ -247,12 +247,13 @@ def _read_config() -> dict[str, Any]:
 def activate() -> None:
     """Make OmaSteam Millennium's theme, remembering what was active."""
     cfg = _read_config()
+    themes = cfg.setdefault("themes", {})
     state_dir().mkdir(parents=True, exist_ok=True)
     prev = state_dir() / "previous-theme"
-    if cfg.get("activeTheme") != THEME_ID and not prev.exists():
-        prev.write_text(str(cfg.get("activeTheme") or "default"))
-    cfg["activeTheme"] = THEME_ID
-    cfg.setdefault("conditions", {}).setdefault(THEME_ID, {})["Color theme"] = "Omarchy"
+    if themes.get("activeTheme") != THEME_ID and not prev.exists():
+        prev.write_text(str(themes.get("activeTheme") or "default"))
+    themes["activeTheme"] = THEME_ID
+    themes.setdefault("conditions", {}).setdefault(THEME_ID, {})["Color theme"] = "Omarchy"
     millennium_config().parent.mkdir(parents=True, exist_ok=True)
     millennium_config().write_text(json.dumps(cfg, indent=4))
 
@@ -264,9 +265,10 @@ def deactivate() -> None:
     before = prev.read_text().strip() if prev.is_file() else "default"
     if before == THEME_ID:
         before = "default"
-    if cfg.get("activeTheme") == THEME_ID:
-        cfg["activeTheme"] = before
-        cfg.get("conditions", {}).pop(THEME_ID, None)
+    themes = cfg.get("themes", {})
+    if themes.get("activeTheme") == THEME_ID:
+        themes["activeTheme"] = before
+        themes.get("conditions", {}).pop(THEME_ID, None)
         millennium_config().write_text(json.dumps(cfg, indent=4))
     prev.unlink(missing_ok=True)
     shutil.rmtree(theme_dir(), ignore_errors=True)
@@ -277,7 +279,7 @@ def status() -> str:
     lines.append("Millennium: " + ("installed" if shutil.which("millennium") or Path("/usr/lib/millennium").exists()
                                    or millennium_config().exists() else "not found"))
     lines.append("theme: " + ("built" if (theme_dir() / "omarchy/colors.css").is_file() else "not built"))
-    lines.append("active: " + ("yes" if _read_config().get("activeTheme") == THEME_ID else "no"))
+    lines.append("active: " + ("yes" if _read_config().get("themes", {}).get("activeTheme") == THEME_ID else "no"))
     lines.append("Steam's web pages: " + ("OmaWeb's reader" if (theme_dir() / "omarchy/web/reader.json").is_file() else "unthemed"))
     return "\n".join(lines)
 
