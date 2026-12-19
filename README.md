@@ -75,9 +75,15 @@ uninstaller asks whether to remove it too (`--yes` removes it without asking).
 
 ## Good to know
 
-- **Updating:** `omarchy plugin update` brings the newest version;
-  `omarchy update` doesn't update plugins. There's nothing to run after:
-  the shell reloads its plugins and OmaSteam picks up from there.
+- **Updating:** `omarchy update` doesn't update plugins; `omarchy plugin
+  update` does. So none slips by, the end of `omarchy update` tells you
+  (in the terminal and as a notification) when OmaSteam or my other plugins
+  have a newer version. It only looks, from a post-update hook at
+  `~/.config/omarchy/hooks/post-update.d/io.github.alxwolfenstein97.omasteam-update-notice`.
+  Adwaita for Steam comes with OmaSteam at a version its checks passed, so
+  it moves when you update OmaSteam.
+  After updating there's nothing to run: the shell reloads its plugins and
+  OmaSteam picks up from there.
 - **Why not a Steam theme file, like other apps?** Steam has no color
   settings. Its whole window is a web page drawn by a built-in browser, so the
   only way to recolor it is CSS laid over that page, which is what Millennium
