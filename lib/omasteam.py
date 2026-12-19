@@ -29,6 +29,8 @@ THEME_ID = "omasteam"
 
 # Adwaita for Steam, at the commit OmaSteam was checked against.
 ADWAITA_REPO = "https://github.com/tkashkin/Adwaita-for-Steam"
+# Bump when place_theme changes skin.json, so installed copies rebuild.
+SKIN_REV = 2
 ADWAITA_COMMIT = "8af0dd93048dca6609e7a05ff9cd8083531be9c4"
 
 # The pages OmaWeb's reader paints inside Steam. Millennium puts a theme's
@@ -190,7 +192,8 @@ def place_theme(upstream: Path) -> None:
     theme ("Omarchy", the default) and scripts."""
     dest = theme_dir()
     marker = dest / "omarchy/upstream"
-    if not (marker.is_file() and marker.read_text().strip() == ADWAITA_COMMIT):
+    built = f"{ADWAITA_COMMIT} skin {SKIN_REV}"
+    if not (marker.is_file() and marker.read_text().strip() == built):
         if dest.exists():
             shutil.rmtree(dest)
         shutil.copytree(upstream, dest, ignore=shutil.ignore_patterns(".git", "screenshots", "scripts"))
@@ -203,9 +206,11 @@ def place_theme(upstream: Path) -> None:
                                     "TargetJs": {"affects": [".*"], "src": "omarchy/live.js"}},
                         **{k: v for k, v in ct["values"].items() if k != "Omarchy"}}
         ct["default"] = "Omarchy"
+        # "System" takes Steam's system accent, black on Linux: the theme's wins.
+        skin["Conditions"]["Accent color"]["default"] = "Theme default"
         (dest / "skin.json").write_text(json.dumps(skin, indent=4))
         (dest / "omarchy").mkdir(exist_ok=True)
-        marker.write_text(ADWAITA_COMMIT + "\n")
+        marker.write_text(built + "\n")
     for name in ("live.js", "web.js"):
         shutil.copy(HERE / "theme" / name, dest / "omarchy" / name)
 
@@ -248,7 +253,9 @@ def activate() -> None:
     if themes.get("activeTheme") != THEME_ID and not prev.exists():
         prev.write_text(str(themes.get("activeTheme") or "default"))
     themes["activeTheme"] = THEME_ID
-    themes.setdefault("conditions", {}).setdefault(THEME_ID, {})["Color theme"] = "Omarchy"
+    conds = themes.setdefault("conditions", {}).setdefault(THEME_ID, {})
+    conds["Color theme"] = "Omarchy"
+    conds["Accent color"] = "Theme default"
     millennium_config().parent.mkdir(parents=True, exist_ok=True)
     millennium_config().write_text(json.dumps(cfg, indent=4))
 

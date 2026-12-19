@@ -82,6 +82,8 @@ cfg.write_text(json.dumps({"general": {"injectCSS": True}, "themes": {"activeThe
 o.sync()
 skin = json.loads((o.theme_dir() / "skin.json").read_text())
 check(skin["Conditions"]["Color theme"]["default"] == "Omarchy", "skin.json defaults to the Omarchy color theme")
+check(skin["Conditions"]["Accent color"]["default"] == "Theme default",
+      "skin.json defaults to the theme's accent, not Steam's black system one")
 check((o.theme_dir() / "omarchy/stamp").is_file() and (o.theme_dir() / "omarchy/live.js").is_file(), "colors, scripts and stamp in place")
 stamp = (o.theme_dir() / "omarchy/stamp").read_text()
 os.environ["OMASTEAM_COLORS"] = str(here / "tests/reference/themes/latte/colors.toml")
@@ -111,6 +113,7 @@ check((o.theme_dir() / "omarchy/colors.css").is_file() and not (o.theme_dir() / 
 o.activate()
 c = json.loads(cfg.read_text())
 check(c["themes"]["activeTheme"] == "omasteam" and c["themes"]["conditions"]["omasteam"]["Color theme"] == "Omarchy"
+      and c["themes"]["conditions"]["omasteam"]["Accent color"] == "Theme default"
       and "activeTheme" not in c and c["general"] == {"injectCSS": True}, "on: Millennium uses OmaSteam, other settings kept")
 o.activate()
 o.deactivate()
