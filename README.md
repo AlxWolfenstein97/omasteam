@@ -68,8 +68,8 @@ omasteam on        # and back again
 omarchy plugin remove io.github.alxwolfenstein97.omasteam
 ```
 
-Restart Steam after either. Uninstalling leaves Millennium installed; remove
-it with `omarchy pkg drop millennium` if you're done with Steam themes.
+Restart Steam after either. If OmaSteam's install added Millennium, the
+uninstaller asks whether to remove it too (`--yes` removes it without asking).
 
 ## Good to know
 

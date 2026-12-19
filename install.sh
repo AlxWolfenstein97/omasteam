@@ -60,6 +60,8 @@ fi
 if ! pacman -Q millennium >/dev/null 2>&1; then
   if ask "Steam themes need Millennium (from the AUR). Install it now?"; then
     omarchy pkg aur add millennium
+    # The ledger: uninstall offers to drop only what this install added.
+    printf '%s\n' millennium >>"$state/pkgs-installed"
   else
     warn "no Millennium, no theme. Run this again when you want it."
     exit 1

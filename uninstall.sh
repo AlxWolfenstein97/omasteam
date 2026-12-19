@@ -1,19 +1,33 @@
 #!/usr/bin/env bash
 # OmaSteam uninstaller: Millennium goes back to the theme you had before, the
-# theme folder, hook and cache go. Millennium and Steam stay.
+# theme folder, hook and cache go. Steam stays; Millennium goes only if this
+# install added it.
 set -uo pipefail
+
+# --yes also drops the packages the install added (its ledger); without it, asks.
+yes=0
+for arg in "$@"; do case $arg in --yes|-y) yes=1 ;; esac; done
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 hook="$HOME/.config/omarchy/hooks/theme-set.d/omasteam"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omasteam"
 
+mapfile -t pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null | sort -u)
 grep -qF 'omasteam:managed-hook' "$hook" 2>/dev/null && rm -f "$hook"
 "$here/bin/omasteam" off 2>/dev/null || true
 [[ $(readlink "$HOME/.local/bin/omasteam") == "$here/bin/omasteam" ]] && rm -f "$HOME/.local/bin/omasteam"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/omasteam"
 mkdir -p "$state"
-rm -f "$state/armed-theme-hook"
+rm -f "$state/armed-theme-hook" "$state/pkgs-installed"
 # Keeps the shell service from putting anything back until you install again.
 touch "$state/uninstalled"
 echo "omasteam: removed; Millennium is back on your previous theme. Restart Steam if it's open."
-echo "omasteam: Millennium itself stays; remove it with: omarchy pkg drop millennium"
+if ((${#pulled[@]})); then
+  if ((yes)); then
+    omarchy pkg drop "${pulled[@]}"
+  else
+    printf 'omasteam: this install added %s. Remove it too? [y/N] ' "${pulled[*]}"
+    read -r a || a=
+    case $a in [yY]|[yY][eE][sS]) omarchy pkg drop "${pulled[@]}" ;; esac
+  fi
+fi
