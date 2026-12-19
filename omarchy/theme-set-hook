@@ -1,13 +1,12 @@
 #!/bin/bash
 # omasteam:managed-hook v1 — OmaSteam owns this file and may replace it.
 # Rebuilds Steam's colors for the new theme; open Steam windows repaint live.
-# In the background: it waits for OmaWeb's hook (which runs after this one)
-# to rebuild, so Steam's web pages get the same reader settings.
+# In the background, so the theme switch doesn't wait for it.
 set -uo pipefail
 
 PLUGIN="${OMASTEAM_PLUGIN_DIR:-$HOME/.config/omarchy/plugins/io.github.alxwolfenstein97.omasteam}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omasteam"
 [[ -x $PLUGIN/bin/omasteam ]] || exit 0
 mkdir -p "$STATE"
-OMASTEAM_WAIT=30 setsid nice -n 10 "$PLUGIN/bin/omasteam" sync --no-fetch >"$STATE/last-run" 2>&1 </dev/null &
+setsid nice -n 10 "$PLUGIN/bin/omasteam" sync --no-fetch >"$STATE/last-run" 2>&1 </dev/null &
 exit 0

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Self-check for OmaSteam. Builds into a throwaway Steam folder; never touches
-# your real Steam or Millennium settings. Needs OmaWeb (OMASTEAM_OMAWEB_LIB, or
-# the installed plugin) and the network once, for Adwaita for Steam.
+# your real Steam or Millennium settings. Needs the network once, for Adwaita
+# for Steam. With OmaWeb (OMASTEAM_OMAWEB_LIB, or the installed plugin) it
+# also checks the recipe copy and the reader export.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -43,15 +44,21 @@ check((upstream / "skin.json").is_file(), "Adwaita for Steam at the pinned commi
 # Catppuccin color themes line for line, with the accent on the theme's
 # accent. (How close OmaWeb's roles for a stock theme come to Catppuccin's is
 # OmaWeb's test.)
-palette = o._omaweb()
+palette = o.roles
+lib = o.omaweb_lib()
+if (lib / "omaweb/roles.py").is_file():
+    check((lib / "omaweb/roles.py").read_bytes() == (here / "lib/roles.py").read_bytes(),
+          "lib/roles.py is an exact copy of OmaWeb's color recipe")
+else:
+    print("skip recipe copy check: no OmaWeb here")
 for flavor in ("mocha", "latte"):
     colors, _ = palette.read_colors(here / f"tests/reference/themes/{flavor}/colors.toml")
     mode = palette.theme_mode(colors)
-    roles = {**o.CATPPUCCIN[flavor], "mauve": palette.roles_for(colors, mode)["mauve"]}
+    roles = {**o.roles.CATPPUCCIN[flavor], "mauve": palette.roles_for(colors, mode)["mauve"]}
     ours = o.colors_css(roles, mode, upstream).splitlines()[1:]
     theirs = (upstream / f"adwaita/colorthemes/catppuccin-{flavor}/catppuccin-{flavor}.css").read_text().splitlines()
     # The family puts the theme's accent in Catppuccin's mauve role.
-    mauve = o.CATPPUCCIN[flavor]["mauve"]
+    mauve = o.roles.CATPPUCCIN[flavor]["mauve"]
     same = all(a == re.sub(mauve, roles["mauve"], b, flags=re.I) for a, b in zip(ours, theirs) if "--adw-accent-bg-" not in b)
     check(same, f"Catppuccin {flavor} matches Adwaita's catppuccin-{flavor} outside the accent")
     accent = {m.lower() for line in ours[:len(theirs)] if "--adw-accent-bg-" in line for m in re.findall(r"#[0-9a-fA-F]{6}", line)}
@@ -63,7 +70,7 @@ loud = {"accent": "#FF3D9A", "background": "#0B0618", "foreground": "#F2E8FF", "
         "color5": "#FF3D9A", "color6": "#00E8FF", "color7": "#F2E8FF", "color8": "#5A4A78"}
 roles = palette.roles_for(loud, "dark")
 css = o.colors_css(roles, "dark", upstream)
-left = set(re.findall(r"#[0-9a-f]{6}", css.split("/* Secondary text")[0].lower())) & set(o.CATPPUCCIN["mocha"].values())
+left = set(re.findall(r"#[0-9a-f]{6}", css.split("/* Secondary text")[0].lower())) & set(o.roles.CATPPUCCIN["mocha"].values())
 left -= {v.lower() for v in roles.values()}
 check(not left, "a custom theme leaves no Catppuccin color behind")
 
@@ -80,6 +87,27 @@ stamp = (o.theme_dir() / "omarchy/stamp").read_text()
 os.environ["OMASTEAM_COLORS"] = str(here / "tests/reference/themes/latte/colors.toml")
 o.sync()
 check((o.theme_dir() / "omarchy/stamp").read_text() != stamp, "a theme switch moves the stamp (live repaint)")
+# Pinning: Steam stays on a theme of its own; auto follows the desktop again.
+# The reference themes stand in for installed ones; the desktop is on Latte.
+os.environ["OMARCHY_PATH"] = str(here / "tests/reference")
+os.environ["HOME"] = str(Path(os.environ["XDG_STATE_HOME"]).parent / "pyhome")
+desk = Path(os.environ["HOME"]) / ".local/state/omarchy/current"
+desk.mkdir(parents=True)
+(desk / "theme.name").write_text("latte\n")
+o.theme_command(["use", "mocha"])
+check(o.pinned() == "mocha" and "#1e1e2e" in (o.theme_dir() / "omarchy/colors.css").read_text(),
+      "theme use: Steam pinned to another theme")
+o.theme_command(["use", "latte"])
+check(o.pinned() == "auto", "theme use with the desktop's own theme follows the desktop")
+o.theme_command(["auto"])
+check(o.pinned() == "auto" and "#eff1f5" in (o.theme_dir() / "omarchy/colors.css").read_text(),
+      "theme auto: back to the desktop's theme")
+check(o.theme_command(["use", "../etc"]) == 1, "theme use refuses a name that isn't an installed theme")
+# Without OmaWeb, Steam is themed and its web pages keep Valve's colors.
+os.environ["OMASTEAM_OMAWEB_LIB"] = "/nonexistent"
+o.sync()
+check((o.theme_dir() / "omarchy/colors.css").is_file() and not (o.theme_dir() / "omarchy/web").exists(),
+      "without OmaWeb: Steam themed, its web pages left alone")
 o.activate()
 c = json.loads(cfg.read_text())
 check(c["themes"]["activeTheme"] == "omasteam" and c["themes"]["conditions"]["omasteam"]["Color theme"] == "Omarchy"

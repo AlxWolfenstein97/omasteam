@@ -52,8 +52,8 @@
     }
     const paint = (cfg) => {
     const key = Object.keys(cfg.sites).filter((u) => location.href.startsWith(u)).sort((a, b) => b.length - a.length)[0];
-    const site = key ? cfg.sites[key] : cfg.sites[Object.keys(cfg.sites)[0]];
-    if (!site.paint) { window.DarkReader.disable(); return; }
+    const site = key && cfg.sites[key];
+    if (!site || !site.paint) { window.DarkReader.disable(); return; }
     window.DarkReader.enable(cfg.theme, site.fix || undefined);
     document.documentElement.dataset.omasteam = cfg.theme.darkSchemeBackgroundColor + "/" + cfg.theme.mode;
     };

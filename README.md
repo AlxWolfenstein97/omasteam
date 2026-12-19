@@ -11,14 +11,14 @@ Catppuccin themes are, and it works with every Omarchy theme.
 
 ## Install
 
-You need two things first:
+You need Steam first. Install it from the Omarchy menu: **Install > Gaming >
+Steam**, and start it once. The [Omarchy
+manual](https://learn.omacom.io/2/the-omarchy-manual) has the rest of
+gaming on Omarchy.
 
-- **Steam.** Install it from the Omarchy menu: **Install > Gaming > Steam**,
-  and start it once. The [Omarchy manual's gaming
-  page](https://learn.omacom.io/2/the-omarchy-manual) has the rest.
-- **[OmaWeb](https://github.com/AlxWolfenstein97/omaweb).** OmaSteam takes its
-  colors from OmaWeb, and Steam's store and community pages get OmaWeb's
-  reader.
+Have [OmaWeb](https://github.com/AlxWolfenstein97/omaweb) too? Then Steam's
+store, community and support pages are themed as well. Without it, the rest
+of Steam still is.
 
 Then add OmaSteam by pasting this into a terminal:
 
@@ -38,9 +38,18 @@ to both. Restart Steam once afterwards.
   and so do the store, community and support pages inside it.
 - **Light themes work too.** Catppuccin Latte and the other light themes get
   Adwaita's light look.
-- **Steam's own pages only.** Inside Steam, the store, community, support and
-  Steamworks pages are themed. Other websites you open inside Steam keep their
-  own colors (see [Good to know](#good-to-know)).
+- **Steam's own pages,** with OmaWeb installed. Inside Steam, the store,
+  community, support and Steamworks pages are themed. Other websites you open
+  inside Steam keep their own colors (see [Good to know](#good-to-know)).
+- **Mix themes.** Give Steam a different theme than your desktop, like the
+  other Oma plugins:
+
+  ```bash
+  omasteam theme use tokyo-night    # Steam stays Tokyo Night
+  omasteam theme auto               # follow the desktop again
+  ```
+
+  Using your desktop's own theme follows the desktop again too.
 
 ## Customizing
 
@@ -83,7 +92,7 @@ it with `omarchy pkg drop millennium` if you're done with Steam themes.
 ## More from the family
 
 - [OmaWeb](https://github.com/AlxWolfenstein97/omaweb): every website in
-  your theme. OmaSteam uses its colors and its reader.
+  your theme, and Steam's own pages with OmaSteam.
 - [OmaChat](https://github.com/AlxWolfenstein97/omachat): Discord in your
   theme, in the web app and in desktop clients.
 - [Chroma](https://github.com/AlxWolfenstein97/chroma): GTK and Qt apps.
@@ -100,7 +109,8 @@ it with `omarchy pkg drop millennium` if you're done with Steam themes.
   pages (`omarchy/web/`).
 - `~/.config/millennium/config.json`: the active theme set to OmaSteam,
   "Color theme" set to "Omarchy". The theme you had before is remembered in
-  `~/.local/state/omarchy/omasteam/` and restored by `omasteam off`.
+  `~/.local/state/omarchy/omasteam/` and restored by `omasteam off`; a pin
+  from `omasteam theme use` is kept there too.
 - `~/.config/omarchy/hooks/theme-set.d/omasteam`, if you said yes: rebuilds
   on every theme switch. A file of that name that isn't OmaSteam's is moved
   aside, not overwritten.
@@ -109,7 +119,11 @@ it with `omarchy pkg drop millennium` if you're done with Steam themes.
 
 **Colors.** Adwaita ships Catppuccin Mocha and Latte color themes. OmaSteam
 takes the one matching your theme's mode and swaps each Catppuccin color for
-the same role in your theme, as OmaWeb maps them. The theme's accent takes
+the same role in your theme. The roles come from the family's color recipe,
+`lib/roles.py`: an exact copy of OmaWeb's, which the checks compare, so
+OmaSteam works alone and still matches OmaWeb. Colors your theme file names
+map straight across; a Catppuccin theme fills the rest with Catppuccin's own
+shades, any other theme with blends of its colors. The theme's accent takes
 Catppuccin's mauve role, as across the family. A few parts Adwaita leaves in
 Steam's own grays are put on the same roles (`theme/fixes.css`).
 
@@ -117,30 +131,35 @@ Steam's own grays are put on the same roles (`theme/fixes.css`).
 the stamp every two seconds in every Steam window, through Millennium's local
 file server, and swaps in the new colors when it moves.
 
-**Steam's web pages.** In Valve's own pages the same script loads OmaWeb's
-patched Dark Reader with the settings OmaWeb gives those sites in the browser.
+**Steam's web pages,** with OmaWeb. In Valve's own pages the same script
+loads OmaWeb's patched Dark Reader, in Steam's colors (a pinned theme too),
+with the fixes and settings OmaWeb gives those sites in the browser.
 Dark Reader reads each page's stylesheets, and Valve keeps them on another
 server, where a page may not read them. In the browser, OmaWeb's extension
 fetches them; inside Steam, Millennium's DevTools connection loads them for
 the page, the way DevTools would.
 
-**Theme switches.** Omarchy runs theme-set hooks in name order, so OmaSteam's
-runs before OmaWeb's. It builds in the background and waits (up to 30
-seconds) for OmaWeb to finish, so both use the same theme.
+**Theme switches.** The hook builds in the background, so the switch itself
+doesn't wait. A pinned theme stays as it is.
 
 **Commands**
 
 ```
-omasteam status    what's installed, built and active
-omasteam sync      rebuild for the current theme
-omasteam on|off    make OmaSteam Millennium's theme, or put the old one back
+omasteam status          what's installed, built and active
+omasteam sync            rebuild for the current theme
+omasteam theme show      the theme Steam uses
+omasteam theme list      installed themes
+omasteam theme use <t>   pin Steam to a theme
+omasteam theme auto      follow the desktop again
+omasteam on|off          make OmaSteam Millennium's theme, or put the old one back
 ```
 
 **Checks.** `check.sh` builds into a throwaway folder: Catppuccin's own roles
 must give back Adwaita's Catppuccin themes line for line (the accent on mauve),
-a custom theme must leave no Catppuccin color behind, on and off must restore
-Millennium's earlier theme, and the shell service must not add a hook you
-didn't agree to. It runs on every push and weekly on GitHub.
+a custom theme must leave no Catppuccin color behind, `lib/roles.py` must
+match OmaWeb's byte for byte, pinning and following the desktop must work,
+Steam must be themed without OmaWeb, on and off must restore Millennium's
+earlier theme, and the shell service must not add a hook you didn't agree to. It runs on every push and weekly on GitHub.
 
 **Credits.** [Adwaita for Steam](https://github.com/tkashkin/Adwaita-for-Steam)
 by Anatoliy Kashkin and contributors (MIT), [Millennium](https://steambrew.app),

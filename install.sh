@@ -55,10 +55,8 @@ if ! command -v steam >/dev/null 2>&1; then
   warn "Steam isn't installed. Install it from the Omarchy menu (Install > Gaming > Steam), start it once, then run this again."
   exit 1
 fi
-if [[ ! -f $omaweb/lib/omaweb/palette.py ]]; then
-  warn "OmaWeb isn't installed. OmaSteam takes its colors from OmaWeb: install OmaWeb first, then run this again."
-  exit 1
-fi
+[[ -f $omaweb/lib/omaweb/reader.py ]] ||
+  note "without OmaWeb, Steam's store and community pages keep Valve's colors; the rest of Steam is themed"
 if ! pacman -Q millennium >/dev/null 2>&1; then
   if ask "Steam themes need Millennium (from the AUR). Install it now?"; then
     omarchy pkg aur add millennium

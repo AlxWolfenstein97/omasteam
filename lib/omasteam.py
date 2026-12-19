@@ -21,19 +21,15 @@ import time
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import roles  # noqa: E402  (the family's color recipe; an exact copy of OmaWeb's)
+
 HERE = Path(__file__).resolve().parent.parent
 THEME_ID = "omasteam"
 
 # Adwaita for Steam, at the commit OmaSteam was checked against.
 ADWAITA_REPO = "https://github.com/tkashkin/Adwaita-for-Steam"
 ADWAITA_COMMIT = "8af0dd93048dca6609e7a05ff9cd8083531be9c4"
-
-# Catppuccin's own palette (catppuccin/palette 1.8.0, MIT): how Adwaita's
-# Catppuccin color themes are read back into roles.
-CATPPUCCIN = {
-    "latte": {"rosewater": "#dc8a78", "flamingo": "#dd7878", "pink": "#ea76cb", "mauve": "#8839ef", "red": "#d20f39", "maroon": "#e64553", "peach": "#fe640b", "yellow": "#df8e1d", "green": "#40a02b", "teal": "#179299", "sky": "#04a5e5", "sapphire": "#209fb5", "blue": "#1e66f5", "lavender": "#7287fd", "text": "#4c4f69", "subtext1": "#5c5f77", "subtext0": "#6c6f85", "overlay2": "#7c7f93", "overlay1": "#8c8fa1", "overlay0": "#9ca0b0", "surface2": "#acb0be", "surface1": "#bcc0cc", "surface0": "#ccd0da", "base": "#eff1f5", "mantle": "#e6e9ef", "crust": "#dce0e8"},
-    "mocha": {"rosewater": "#f5e0dc", "flamingo": "#f2cdcd", "pink": "#f5c2e7", "mauve": "#cba6f7", "red": "#f38ba8", "maroon": "#eba0ac", "peach": "#fab387", "yellow": "#f9e2af", "green": "#a6e3a1", "teal": "#94e2d5", "sky": "#89dceb", "sapphire": "#74c7ec", "blue": "#89b4fa", "lavender": "#b4befe", "text": "#cdd6f4", "subtext1": "#bac2de", "subtext0": "#a6adc8", "overlay2": "#9399b2", "overlay1": "#7f849c", "overlay0": "#6c7086", "surface2": "#585b70", "surface1": "#45475a", "surface0": "#313244", "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b"},
-}
 
 # The pages OmaWeb's reader paints inside Steam. Millennium puts a theme's
 # scripts only into Valve's own sites, and keeps them off checkout.
@@ -78,14 +74,13 @@ def omaweb_lib() -> Path:
 
 
 def _omaweb():
-    """OmaWeb's library: the family's role mapping and reader."""
+    """OmaWeb's library, for the reader on Steam's web pages; None without it."""
     lib = omaweb_lib()
-    if not (lib / "omaweb/palette.py").is_file():
-        raise SystemExit("omasteam: OmaWeb isn't installed; it gives OmaSteam its colors")
+    if not (lib / "omaweb/reader.py").is_file():
+        return None
     if str(lib) not in sys.path:
         sys.path.insert(0, str(lib))
-    import omaweb.palette as palette  # noqa: PLC0415
-    return palette
+    return lib
 
 
 def current_colors() -> Path:
@@ -93,11 +88,29 @@ def current_colors() -> Path:
                 or home() / ".local/state/omarchy/current/theme/colors.toml")
 
 
+def pinned() -> str:
+    """The theme Steam is pinned to, or "auto" to follow the desktop."""
+    try:
+        return (state_dir() / "theme").read_text().strip() or "auto"
+    except OSError:
+        return "auto"
+
+
+def theme_colors() -> tuple[Path, str]:
+    """The colors.toml to paint with, and its name. A pin that no longer
+    exists follows the desktop."""
+    name = pinned()
+    if name != "auto":
+        found = roles.find_theme(name)
+        if found:
+            return found / "colors.toml", name
+    return current_colors(), "auto"
+
+
 def theme_roles() -> tuple[dict[str, str], str]:
-    palette = _omaweb()
-    colors, _ = palette.read_colors(current_colors())
-    mode = palette.theme_mode(colors)
-    return palette.roles_for(colors, mode), mode
+    colors, _ = roles.read_colors(theme_colors()[0])
+    mode = roles.theme_mode(colors)
+    return roles.roles_for(colors, mode), mode
 
 
 # --------------------------------------------------------------------------- upstream
@@ -130,62 +143,46 @@ def adwaita() -> Path:
 
 # --------------------------------------------------------------------------- build
 
-def colors_css(roles: dict[str, str], mode: str, upstream: Path) -> str:
+def colors_css(theme: dict[str, str], mode: str, upstream: Path) -> str:
     """Adwaita's Catppuccin color theme with each color on the Omarchy theme's
     role. The accent goes on the theme's accent (OmaWeb's mauve slot)."""
     flavor = "latte" if mode == "light" else "mocha"
-    inverse = {v: k for k, v in CATPPUCCIN[flavor].items()}
+    inverse = {v: k for k, v in roles.CATPPUCCIN[flavor].items()}
     css = (upstream / f"adwaita/colorthemes/catppuccin-{flavor}/catppuccin-{flavor}.css").read_text()
     out = []
     for line in css.splitlines():
         if "--adw-accent-bg-" in line:
-            line = re.sub(r"#[0-9a-fA-F]{6}", roles["mauve"], line)
+            line = re.sub(r"#[0-9a-fA-F]{6}", theme["mauve"], line)
         else:
             line = re.sub(r"#[0-9a-fA-F]{6}\b",
-                          lambda m: roles[inverse[m.group(0).lower()]] if m.group(0).lower() in inverse else m.group(0),
+                          lambda m: theme[inverse[m.group(0).lower()]] if m.group(0).lower() in inverse else m.group(0),
                           line)
         out.append(line)
     head = f"/* Adwaita colors from the Omarchy theme, read through Catppuccin {flavor.title()} */"
     return head + "\n" + "\n".join(out) + "\n" + (HERE / "theme/fixes.css").read_text()
 
 
-def reader_export(dest: Path) -> bool:
-    """OmaWeb's reader for Valve's pages: the patched Dark Reader and, per
-    site, what OmaWeb would tell the browser. False when OmaWeb's engine
-    data isn't there (the reader then stays off in Steam)."""
-    _omaweb()
-    from omaweb import host, reader, util  # noqa: PLC0415
+def reader_export(dest: Path, theme: dict[str, str], mode: str) -> bool:
+    """OmaWeb's reader for Valve's pages, in Steam's colors: the patched Dark
+    Reader and, per site, what OmaWeb would tell the browser. False without
+    OmaWeb (the pages then keep Valve's colors)."""
+    if not _omaweb():
+        return False
+    from omaweb import fixes, host, reader  # noqa: PLC0415
     try:
         script, _ = reader.packed_script()
         idx = host.Index()
         idx.load()
-        index = json.loads(util.index_path().read_text())
     except (OSError, ValueError):
         return False
+    # Steam's own colors, which a pin can set apart from OmaWeb's.
+    idx.roles_css = fixes.roles_css(theme, mode, idx.engines["modes"] == "site", None)
     dest.mkdir(parents=True, exist_ok=True)
     (dest / "darkreader.js").write_bytes(script)
     sites = {url: idx.reader_for(url) for url in VALVE_SITES}
-    (dest / "reader.json").write_text(json.dumps({"theme": reader.theme(index), "sites": sites}))
+    settings = reader.theme({"theme": {"roles": theme, "mode": mode}})
+    (dest / "reader.json").write_text(json.dumps({"theme": settings, "sites": sites}))
     return True
-
-
-def omaweb_caught_up(roles: dict[str, str], wait: float) -> bool:
-    """OmaWeb rebuilds after a theme switch too, and Omarchy runs its hook
-    after ours. Wait (up to `wait` seconds) until its index has the new roles."""
-    _omaweb()
-    from omaweb import util  # noqa: PLC0415
-    index = util.index_path()
-    end = time.monotonic() + wait
-    while True:
-        try:
-            have = json.loads(index.read_text()).get("theme", {}).get("roles", {})
-            if all(have.get(k) == v for k, v in roles.items()):
-                return True
-        except (OSError, ValueError):
-            pass
-        if time.monotonic() >= end:
-            return False
-        time.sleep(0.5)
 
 
 def place_theme(upstream: Path) -> None:
@@ -213,26 +210,24 @@ def place_theme(upstream: Path) -> None:
         shutil.copy(HERE / "theme" / name, dest / "omarchy" / name)
 
 
-def sync(*, wait: float = 0.0, fetch: bool = True) -> str:
-    """Build for the current theme. Open Steam windows repaint by themselves."""
-    roles, mode = theme_roles()
+def sync(*, fetch: bool = True) -> str:
+    """Build for the theme. Open Steam windows repaint by themselves."""
+    theme, mode = theme_roles()
     if not fetch and not (cache_dir() / f"adwaita-{ADWAITA_COMMIT[:12]}/skin.json").is_file():
         return "omasteam: Adwaita isn't fetched yet; run omasteam sync"
     upstream = adwaita()
     place_theme(upstream)
     out = theme_dir() / "omarchy"
-    css = colors_css(roles, mode, upstream)
+    css = colors_css(theme, mode, upstream)
     (out / "colors.css").write_text(css)
-    if wait:
-        omaweb_caught_up(roles, wait)
-    web = reader_export(out / "web")
+    web = reader_export(out / "web", theme, mode)
     if not web:
         shutil.rmtree(out / "web", ignore_errors=True)
     digest = hashlib.sha1(css.encode())
     if web:
         digest.update((out / "web/reader.json").read_bytes())
     (out / "stamp").write_text(digest.hexdigest()[:12])
-    return f"omasteam: {mode} theme built" + ("" if web else " (Steam's web pages unthemed: OmaWeb's reader isn't set up)")
+    return f"omasteam: {mode} theme built" + ("" if web else " (Steam's web pages keep Valve's colors: that part needs OmaWeb)")
 
 
 # --------------------------------------------------------------------------- Millennium
@@ -276,18 +271,49 @@ def deactivate() -> None:
 
 def status() -> str:
     lines = []
-    lines.append("Millennium: " + ("installed" if shutil.which("millennium") or Path("/usr/lib/millennium").exists()
+    lines.append("Millennium: " + ("installed" if Path("/usr/lib/millennium").exists() or shutil.which("millennium")
                                    or millennium_config().exists() else "not found"))
-    lines.append("theme: " + ("built" if (theme_dir() / "omarchy/colors.css").is_file() else "not built"))
-    lines.append("active: " + ("yes" if _read_config().get("themes", {}).get("activeTheme") == THEME_ID else "no"))
-    lines.append("Steam's web pages: " + ("OmaWeb's reader" if (theme_dir() / "omarchy/web/reader.json").is_file() else "unthemed"))
+    path, name = theme_colors()
+    lines.append("theme: " + ("follows the desktop" if name == "auto" else f"pinned to {name}")
+                 + ("" if (theme_dir() / "omarchy/colors.css").is_file() else " (not built yet)"))
+    lines.append("active in Millennium: " + ("yes" if _read_config().get("themes", {}).get("activeTheme") == THEME_ID else "no"))
+    lines.append("Steam's web pages: " + ("OmaWeb's reader" if (theme_dir() / "omarchy/web/reader.json").is_file()
+                                          else "Valve's colors (needs OmaWeb)"))
     return "\n".join(lines)
+
+
+def theme_command(args: list[str]) -> int:
+    sub = args[0] if args else "show"
+    if sub == "show":
+        path, name = theme_colors()
+        print(("auto (the desktop's theme)" if name == "auto" else name) + f": {path}")
+    elif sub == "list":
+        print("\n".join(roles.theme_names()))
+    elif sub == "use" and len(args) == 2:
+        if not roles.find_theme(args[1]):
+            print(f"omasteam: no installed theme called {args[1]}", file=sys.stderr)
+            return 1
+        state_dir().mkdir(parents=True, exist_ok=True)
+        # Using the desktop's own theme follows the desktop again.
+        desktop = (home() / ".local/state/omarchy/current/theme.name")
+        same = desktop.is_file() and desktop.read_text().strip() == args[1]
+        (state_dir() / "theme").write_text("auto" if same else args[1])
+        print(sync(fetch=False))
+    elif sub == "auto":
+        (state_dir() / "theme").unlink(missing_ok=True)
+        print(sync(fetch=False))
+    else:
+        print("usage: omasteam theme [show|list|use <theme>|auto]", file=sys.stderr)
+        return 2
+    return 0
 
 
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "status"
     if cmd == "sync":
-        print(sync(wait=float(os.environ.get("OMASTEAM_WAIT", "0")), fetch="--no-fetch" not in argv))
+        print(sync(fetch="--no-fetch" not in argv))
+    elif cmd == "theme":
+        return theme_command(argv[1:])
     elif cmd == "on":
         print(sync())
         activate()
@@ -298,6 +324,6 @@ def main(argv: list[str]) -> int:
     elif cmd == "status":
         print(status())
     else:
-        print("usage: omasteam [status|sync|on|off]", file=sys.stderr)
+        print("usage: omasteam [status|sync|theme|on|off]", file=sys.stderr)
         return 2
     return 0
