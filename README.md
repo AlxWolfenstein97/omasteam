@@ -61,7 +61,7 @@ is a color theme named "Omarchy" inside Adwaita, so Adwaita's other options
 Picking another color theme there turns OmaSteam's colors off until you pick
 "Omarchy" again.
 
-## Turn off or remove
+## Turn it off or remove it
 
 ```bash
 omasteam off       # Millennium goes back to the theme you had before
@@ -91,14 +91,22 @@ uninstaller asks whether to remove it too (`--yes` removes it without asking).
 - **Fixes travel.** A fix that OmaWeb gets for Steam's store or community
   pages reaches Steam with the next theme switch or `omasteam sync`.
 
-## More from the family
+## Siblings
 
-- [OmaWeb](https://github.com/AlxWolfenstein97/omaweb): every website in
-  your theme, and Steam's own pages with OmaSteam.
-- [OmaChat](https://github.com/AlxWolfenstein97/omachat): Discord in your
-  theme, in the web app and in desktop clients.
-- [Chroma](https://github.com/AlxWolfenstein97/chroma): GTK and Qt apps.
-- [OmaOffice](https://github.com/AlxWolfenstein97/omaoffice): LibreOffice.
+Same idea for other parts of the desktop, one plugin each:
+[Chroma](https://github.com/AlxWolfenstein97/chroma) (GTK apps, matched to
+Qt), [OmaBoot](https://github.com/AlxWolfenstein97/omaboot) (the Limine boot
+menu), [OmaVT](https://github.com/AlxWolfenstein97/omavt) (the text console),
+[OmaOBS](https://github.com/AlxWolfenstein97/omaobs) (OBS Studio),
+[OmaOffice](https://github.com/AlxWolfenstein97/omaoffice) (LibreOffice),
+[OmaHud](https://github.com/AlxWolfenstein97/omahud) (MangoHud),
+[OmaCursor](https://github.com/AlxWolfenstein97/omacursor) (the mouse
+pointer), [OmaWeb](https://github.com/AlxWolfenstein97/omaweb) (websites) and
+[OmaChat](https://github.com/AlxWolfenstein97/omachat) (Discord).
+[OmaMenu](https://github.com/AlxWolfenstein97/omamenu) makes long names in the
+Omarchy menu scroll. None of them needs another. [Chroma's
+README](https://github.com/AlxWolfenstein97/chroma#why-these-plugins-exist-no-reason-left-for-gray)
+tells the longer story.
 
 <details>
 <summary><b>How it works</b> (for marketplace review)</summary>
