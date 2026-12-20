@@ -43,8 +43,8 @@ to both. Restart Steam once afterwards.
 - **Steam's own pages,** with OmaWeb installed. Inside Steam, the store,
   community, support and Steamworks pages are themed. Other websites you open
   inside Steam keep their own colors (see [Good to know](#good-to-know)).
-- **Mix themes.** Give Steam a different theme than your desktop, like the
-  other Oma plugins:
+- **Mix themes.** Give Steam a different theme than your desktop (your
+  favorite game's theme, say), like the other Oma plugins:
 
   ```bash
   omasteam theme use tokyo-night    # Steam stays Tokyo Night
