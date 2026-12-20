@@ -315,6 +315,18 @@ def theme_command(args: list[str]) -> int:
     return 0
 
 
+HELP = """usage: omasteam [status|sync|theme|on|off]
+
+OmaSteam: Steam in your Omarchy theme's colors.
+
+commands:
+  status    what's on and which theme it follows (the default)
+  sync      rebuild for the current theme
+  theme     show | list | use <theme> | auto
+  on        turn it on (restart Steam if it's open)
+  off       turn it off (restart Steam if it's open)"""
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "status"
     if cmd == "sync":
@@ -330,6 +342,8 @@ def main(argv: list[str]) -> int:
         print("omasteam: off; restart Steam if it's open")
     elif cmd == "status":
         print(status())
+    elif cmd in ("-h", "--help", "help"):
+        print(HELP)
     else:
         print("usage: omasteam [status|sync|theme|on|off]", file=sys.stderr)
         return 2
