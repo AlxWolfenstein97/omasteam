@@ -86,8 +86,8 @@ uninstaller asks whether to remove it too (`--yes` removes it without asking).
   write.
   Adwaita for Steam comes with OmaSteam at a version its checks passed, so
   it moves when you update OmaSteam.
-  After updating there's nothing to run: the shell reloads its plugins and
-  OmaSteam rebuilds your theme once with the new version.
+  After updating there's nothing to run: at your next login OmaSteam rebuilds
+  your theme once with the new version.
 - **Why not a Steam theme file, like other apps?** Steam has no color
   settings. Its whole window is a web page drawn by a built-in browser, so the
   only way to recolor it is CSS laid over that page, which is what Millennium
