@@ -138,6 +138,12 @@ tells the longer story.
   aside, not overwritten.
 - `~/.cache/omasteam/`: Adwaita for Steam at the commit OmaSteam was checked
   against, fetched with git, which checks the commit.
+- `~/.local/bin/omasteam`: a link to the command, so the ones below work as
+  written.
+
+`uninstall.sh` takes all of this back out, except for one empty file,
+`~/.local/state/omarchy/omasteam/uninstalled`. It tells the quiet start-up not to
+set anything up again; the next install deletes it.
 
 **Colors.** Adwaita ships Catppuccin Mocha and Latte color themes. OmaSteam
 takes the one matching your theme's mode and swaps each Catppuccin color for

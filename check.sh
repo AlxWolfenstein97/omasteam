@@ -136,4 +136,11 @@ mkdir -p "$XDG_STATE_HOME/omarchy/omasteam" && touch "$XDG_STATE_HOME/omarchy/om
 bash "$here/install.sh" --quiet
 grep -qF 'omasteam:managed-hook' "$HOME/.config/omarchy/hooks/theme-set.d/omasteam" && pass "quiet install restores an armed hook" || bad "armed hook not restored"
 
+# Uninstall leaves only the empty file the README names.
+echo tokyo-night >"$XDG_STATE_HOME/omarchy/omasteam/theme"; echo log >"$XDG_STATE_HOME/omarchy/omasteam/last.log"
+[[ $XDG_STATE_HOME == "$tmp"/* ]] && bash "$here/uninstall.sh" >/dev/null 2>&1 </dev/null || true
+left=$(cd "$XDG_STATE_HOME/omarchy/omasteam" && find . -mindepth 1)
+[[ $left == ./uninstalled ]] && pass "uninstall leaves only its one note" || bad "uninstall left: $left"
+[[ ! -e $HOME/.config/omarchy/hooks/theme-set.d/omasteam ]] && pass "uninstall removes the hook" || bad "uninstall left the hook"
+
 exit $fail

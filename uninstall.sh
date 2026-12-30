@@ -15,11 +15,13 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/omasteam"
 
 mapfile -t pulled < <(grep -v '^[[:space:]]*$' "$state/pkgs-installed" 2>/dev/null | sort -u)
 grep -qF 'omasteam:managed-hook' "$hook" 2>/dev/null && rm -f "$hook"
-"$here/bin/omasteam" off 2>/dev/null || true
+off=0; "$here/bin/omasteam" off 2>/dev/null && off=1
 [[ $(readlink "$HOME/.local/bin/omasteam") == "$here/bin/omasteam" ]] && rm -f "$HOME/.local/bin/omasteam"
 rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/omasteam"
 mkdir -p "$state"
-rm -f "$state/armed-theme-hook" "$state/pkgs-installed"
+rm -f "$state/armed-theme-hook" "$state/pkgs-installed" "$state/theme"
+# Once the old look is back, nothing here is needed; else keep what remembers it.
+((off)) && find "$state" -mindepth 1 -delete 2>/dev/null
 # Keeps the shell service from putting anything back until you install again.
 touch "$state/uninstalled"
 echo "omasteam: removed; Millennium is back on your previous theme. Restart Steam if it's open."
