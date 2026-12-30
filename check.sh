@@ -150,6 +150,19 @@ o.sync()
 check(o.theme_is_ours() and not o.theme_dir().with_name(".omasteam.new").exists(), "the theme folder is swapped in whole")
 o.deactivate()
 
+check(o.main(["off"]) == 0 and not o.theme_dir().exists(), "off: gone")
+o.sync(fetch=False); o.refresh(); o.theme_command(["use", "mocha"])
+check(not o.theme_dir().exists() and "off (" in o.status(), "off stays off through theme switches, updates and picks")
+o.theme_command(["auto"]); o.main(["on"])
+check((o.theme_dir() / "omarchy/colors.css").is_file() and not o.is_off(), "on: back again")
+web = o.theme_dir() / "omarchy/web.js"
+web.write_text("old")
+check(o.refresh() == "" and web.read_text() == "old", "the shell's start builds nothing without an update")
+(o.state_dir() / "built").write_text("0.0.1")
+o.refresh()
+check(web.read_text() != "old" and (o.state_dir() / "built").read_text().strip() == o.version(), "after an update it builds once")
+o.main(["off"]); (o.state_dir() / "off").unlink()
+
 # Only Valve's own sites, and never checkout.
 check(all("steampowered.com" in u or "steamcommunity.com" in u or "steamgames.com" in u for u in o.VALVE_SITES)
       and not any("checkout" in u for u in o.VALVE_SITES), "the reader only goes to Valve's pages, not checkout")

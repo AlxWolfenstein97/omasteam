@@ -247,8 +247,30 @@ def place_theme(upstream: Path) -> None:
         shutil.copy(HERE / "theme" / name, dest / "omarchy" / name)
 
 
+def is_off() -> bool:
+    """`omasteam off` holds through theme switches and updates, until `omasteam on`."""
+    return (state_dir() / "off").is_file()
+
+
+def version() -> str:
+    return json.loads((HERE / "manifest.json").read_text())["version"]
+
+
+def refresh() -> str:
+    """At the shell's start: after an update, build once with the new version."""
+    try:
+        built = (state_dir() / "built").read_text().strip()
+    except OSError:
+        built = ""
+    if is_off() or built == version() or not theme_is_ours():
+        return ""
+    return sync()
+
+
 def sync(*, fetch: bool = True) -> str:
     """Build for the theme. Open Steam windows repaint by themselves."""
+    if is_off():
+        return "omasteam: off, so nothing was built; omasteam on turns it on"
     theme, mode = theme_roles()
     if not fetch and not (cache_dir() / f"adwaita-{ADWAITA_COMMIT[:12]}/skin.json").is_file():
         return "omasteam: Adwaita isn't fetched yet; run omasteam sync"
@@ -264,6 +286,8 @@ def sync(*, fetch: bool = True) -> str:
     if web:
         digest.update((out / "web/reader.json").read_bytes())
     (out / "stamp").write_text(digest.hexdigest()[:12])
+    state_dir().mkdir(parents=True, exist_ok=True)
+    (state_dir() / "built").write_text(version() + "\n")
     return f"omasteam: {mode} theme built" + ("" if web else " (Steam's web pages keep Valve's colors: that part needs OmaWeb)")
 
 
@@ -329,6 +353,8 @@ def status() -> str:
     lines = []
     lines.append("Millennium: " + ("installed" if Path("/usr/lib/millennium").exists() or shutil.which("millennium")
                                    or millennium_config().exists() else "not found"))
+    if is_off():
+        lines.append("off (omasteam on turns it on)")
     path, name = theme_colors()
     lines.append("theme: " + ("follows the desktop" if name == "auto" else f"pinned to {name}")
                  + ("" if (theme_dir() / "omarchy/colors.css").is_file() else " (not built yet)"))
@@ -382,11 +408,16 @@ def main(argv: list[str]) -> int:
         print(sync(fetch="--no-fetch" not in argv))
     elif cmd == "theme":
         return theme_command(argv[1:])
+    elif cmd == "refresh":
+        print(refresh())
     elif cmd == "on":
+        (state_dir() / "off").unlink(missing_ok=True)
         print(sync())
         activate()
         print("omasteam: on; restart Steam if it's open")
     elif cmd == "off":
+        state_dir().mkdir(parents=True, exist_ok=True)
+        (state_dir() / "off").touch()
         deactivate()
         print("omasteam: off; restart Steam if it's open")
     elif cmd == "status":

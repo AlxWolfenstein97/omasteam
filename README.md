@@ -70,7 +70,8 @@ omasteam on        # and back again
 omarchy plugin remove io.github.alxwolfenstein97.omasteam
 ```
 
-Restart Steam after either. If OmaSteam's install added Millennium, the
+Restart Steam after either. Off stays off, through theme switches and updates,
+until `omasteam on`. If OmaSteam's install added Millennium, the
 uninstaller asks whether to remove it too (`--yes` removes it without asking).
 
 ## Good to know
@@ -86,7 +87,7 @@ uninstaller asks whether to remove it too (`--yes` removes it without asking).
   Adwaita for Steam comes with OmaSteam at a version its checks passed, so
   it moves when you update OmaSteam.
   After updating there's nothing to run: the shell reloads its plugins and
-  OmaSteam picks up from there.
+  OmaSteam rebuilds your theme once with the new version.
 - **Why not a Steam theme file, like other apps?** Steam has no color
   settings. Its whole window is a web page drawn by a built-in browser, so the
   only way to recolor it is CSS laid over that page, which is what Millennium
@@ -132,7 +133,8 @@ tells the longer story.
 - `~/.config/millennium/config.json`: the active theme set to OmaSteam,
   "Color theme" set to "Omarchy". The theme you had before is remembered in
   `~/.local/state/omarchy/omasteam/` and restored by `omasteam off`; a pin
-  from `omasteam theme use` is kept there too.
+  from `omasteam theme use` is kept there too, with whether it's off, the
+  version last built and the hook's last output.
 - `~/.config/omarchy/hooks/theme-set.d/omasteam`, if you said yes: rebuilds
   on every theme switch. A file of that name that isn't OmaSteam's is moved
   aside, not overwritten.
