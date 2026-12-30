@@ -127,7 +127,7 @@ def adwaita() -> Path:
     try:
         git = ["git", "-C", str(tmp), "-c", "advice.detachedHead=false"]
         subprocess.run(["git", "init", "-q", str(tmp)], check=True)
-        subprocess.run([*git, "fetch", "-q", "--depth", "1", ADWAITA_REPO, ADWAITA_COMMIT], check=True)
+        subprocess.run([*git, "fetch", "-q", "--depth", "1", ADWAITA_REPO, ADWAITA_COMMIT], check=True, timeout=300)
         subprocess.run([*git, "checkout", "-q", "FETCH_HEAD"], check=True)
         got = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         if got != ADWAITA_COMMIT:
@@ -186,6 +186,32 @@ def reader_export(dest: Path, theme: dict[str, str], mode: str) -> bool:
     return True
 
 
+def write_whole(path: Path, text: str) -> None:
+    """Replace another app's file in one step, so a crash can't leave half of
+    it. Links and permissions stay."""
+    path = path.resolve()
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(tmp, path.stat().st_mode & 0o7777 if path.exists() else 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def theme_is_ours() -> bool:
+    """Whether the theme folder is one OmaSteam made."""
+    dest = theme_dir()
+    if (dest / "omarchy/upstream").is_file():
+        return True
+    try:
+        return json.loads((dest / "skin.json").read_text())["name"].startswith("OmaSteam")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
 def place_theme(upstream: Path) -> None:
     """The Millennium theme folder: Adwaita for Steam plus OmaSteam's color
     theme ("Omarchy", the default) and scripts."""
@@ -193,8 +219,11 @@ def place_theme(upstream: Path) -> None:
     marker = dest / "omarchy/upstream"
     built = f"{ADWAITA_COMMIT} skin {SKIN_REV}"
     if not (marker.is_file() and marker.read_text().strip() == built):
-        if dest.exists():
-            shutil.rmtree(dest)
+        if dest.exists() and not theme_is_ours():
+            raise SystemExit(f"omasteam: {dest} isn't OmaSteam's; move it away first")
+        # Made next to it and swapped in whole, never half a theme.
+        final, dest = dest, dest.with_name(f".{THEME_ID}.new")
+        shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(upstream, dest, ignore=shutil.ignore_patterns(".git", "screenshots", "scripts"))
         skin = json.loads((dest / "skin.json").read_text())
         skin["name"] = "OmaSteam (Adwaita)"
@@ -209,7 +238,11 @@ def place_theme(upstream: Path) -> None:
         skin["Conditions"]["Accent color"]["default"] = "Theme default"
         (dest / "skin.json").write_text(json.dumps(skin, indent=4))
         (dest / "omarchy").mkdir(exist_ok=True)
-        marker.write_text(built + "\n")
+        (dest / "omarchy/upstream").write_text(built + "\n")
+        if final.exists():
+            shutil.rmtree(final)
+        dest.rename(final)
+        dest = final
     for name in ("live.js", "web.js"):
         shutil.copy(HERE / "theme" / name, dest / "omarchy" / name)
 
@@ -238,14 +271,30 @@ def sync(*, fetch: bool = True) -> str:
 
 def _read_config() -> dict[str, Any]:
     try:
-        return json.loads(millennium_config().read_text())
+        cfg = json.loads(millennium_config().read_text())
+        return cfg if isinstance(cfg, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
+def _config_to_change() -> dict[str, Any]:
+    """Millennium's settings, before writing them back. A file that's there but
+    can't be read is left alone: writing would throw the rest of it away."""
+    path = millennium_config()
+    cfg: Any = {}
+    if path.exists():
+        try:
+            cfg = json.loads(path.read_text())
+        except (OSError, ValueError):
+            cfg = None
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("themes", {}), dict):
+        raise SystemExit(f"omasteam: can't read {path}, so it's left as it is; fix or remove it, then try again")
+    return cfg
+
+
 def activate() -> None:
     """Make OmaSteam Millennium's theme, remembering what was active."""
-    cfg = _read_config()
+    cfg = _config_to_change()
     themes = cfg.setdefault("themes", {})
     state_dir().mkdir(parents=True, exist_ok=True)
     prev = state_dir() / "previous-theme"
@@ -256,12 +305,12 @@ def activate() -> None:
     conds["Color theme"] = "Omarchy"
     conds["Accent color"] = "Theme default"
     millennium_config().parent.mkdir(parents=True, exist_ok=True)
-    millennium_config().write_text(json.dumps(cfg, indent=4))
+    write_whole(millennium_config(), json.dumps(cfg, indent=4))
 
 
 def deactivate() -> None:
     """Back to the theme active before OmaSteam, and the theme folder gone."""
-    cfg = _read_config()
+    cfg = _config_to_change()
     prev = state_dir() / "previous-theme"
     before = prev.read_text().strip() if prev.is_file() else "default"
     if before == THEME_ID:
@@ -270,9 +319,10 @@ def deactivate() -> None:
     if themes.get("activeTheme") == THEME_ID:
         themes["activeTheme"] = before
         themes.get("conditions", {}).pop(THEME_ID, None)
-        millennium_config().write_text(json.dumps(cfg, indent=4))
+        write_whole(millennium_config(), json.dumps(cfg, indent=4))
     prev.unlink(missing_ok=True)
-    shutil.rmtree(theme_dir(), ignore_errors=True)
+    if theme_is_ours():
+        shutil.rmtree(theme_dir(), ignore_errors=True)
 
 
 def status() -> str:

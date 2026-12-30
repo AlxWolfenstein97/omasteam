@@ -17,6 +17,7 @@ bash -n "$here/install.sh" "$here/uninstall.sh" "$here/omarchy/theme-set-hook" &
 if command -v node >/dev/null 2>&1; then
   for f in "$here"/theme/*.js; do node --check "$f" || bad "syntax: ${f##*/}"; done
   pass "theme scripts parse"
+  node "$here/tests/load-limits.mjs" "$here/theme/web.js" || bad "download limits"
 fi
 
 tmp=$(mktemp -d)
@@ -120,6 +121,34 @@ o.deactivate()
 c = json.loads(cfg.read_text())
 check(c["themes"]["activeTheme"] == "SomethingElse" and c["themes"]["conditions"] == {"SomethingElse": {"x": "y"}}, "off: the earlier theme is back")
 check(not o.theme_dir().exists(), "off: theme folder removed")
+
+# Settings that can't be read are never written over.
+def refuses(f):
+    try:
+        f()
+    except SystemExit:
+        return True
+    return False
+good = cfg.read_text()
+for broken in ('{"general": {"injectCSS": true}, "themes": {', "[]", '{"themes": []}'):
+    cfg.write_text(broken)
+    check(refuses(o.activate) and refuses(o.deactivate) and cfg.read_text() == broken, f"damaged Millennium settings left alone: {broken[:14]}")
+cfg.write_text(good); cfg.chmod(0o600)
+link = cfg.with_name("real.json"); cfg.rename(link); cfg.symlink_to(link)
+o.activate()
+check(cfg.is_symlink() and link.stat().st_mode & 0o777 == 0o600 and json.loads(link.read_text())["themes"]["activeTheme"] == "omasteam",
+      "settings written in one step, link and permissions kept")
+o.deactivate()
+# A theme folder of that name that OmaSteam didn't make.
+o.theme_dir().mkdir(parents=True)
+(o.theme_dir() / "skin.json").write_text('{"name": "Mine"}')
+o.deactivate()
+check(refuses(o.sync) and (o.theme_dir() / "skin.json").read_text() == '{"name": "Mine"}', "someone else's omasteam theme folder is left alone")
+import shutil
+shutil.rmtree(o.theme_dir())
+o.sync()
+check(o.theme_is_ours() and not o.theme_dir().with_name(".omasteam.new").exists(), "the theme folder is swapped in whole")
+o.deactivate()
 
 # Only Valve's own sites, and never checkout.
 check(all("steampowered.com" in u or "steamcommunity.com" in u or "steamgames.com" in u for u in o.VALVE_SITES)

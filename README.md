@@ -165,7 +165,8 @@ with the fixes and settings OmaWeb gives those sites in the browser.
 Dark Reader reads each page's stylesheets, and Valve keeps them on another
 server, where a page may not read them. In the browser, OmaWeb's extension
 fetches them; inside Steam, Millennium's DevTools connection loads them for
-the page, the way DevTools would.
+the page, the way DevTools would: https only, up to 5 MiB and 15 seconds a
+file, 6 at once.
 
 **Theme switches.** The hook builds in the background, so the switch itself
 doesn't wait. A pinned theme stays as it is.
